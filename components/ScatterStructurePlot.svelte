@@ -1,4 +1,5 @@
 <script>
+  import { onMount } from "svelte";
   import ChemicalStructure from "./ChemicalStructure.svelte";
 
   export let points = [];
@@ -46,13 +47,15 @@
     return rangeMin + ratio * (rangeMax - rangeMin);
   };
 
-  $: validPoints = (points ?? []).map((point) => ({
-    raw: point,
-    x: sanitizeNumber(point?.[xField]),
-    y: sanitizeNumber(point?.[yField]),
-    label: point?.[labelField] ?? "",
-    smiles: point?.[smilesField] ?? ""
-  })).filter((point) => point.x !== null && point.y !== null && point.smiles);
+  $: validPoints = (points ?? [])
+    .map((point) => ({
+      raw: point,
+      x: sanitizeNumber(point?.[xField]),
+      y: sanitizeNumber(point?.[yField]),
+      label: point?.[labelField] ?? "",
+      smiles: point?.[smilesField] ?? ""
+    }))
+    .filter((point) => point.x !== null && point.y !== null && point.smiles);
 
   $: xValues = validPoints.map((point) => point.x);
   $: yValues = validPoints.map((point) => point.y);
@@ -91,12 +94,27 @@
     selectedPoint = point;
   };
 
+  const closeOverlay = () => {
+    selectedPoint = null;
+  };
+
   const handleKeydown = (event, point) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       handleSelect(point);
     }
   };
+
+  onMount(() => {
+    const onEscape = (event) => {
+      if (event.key === "Escape" && selectedPoint) {
+        closeOverlay();
+      }
+    };
+
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  });
 </script>
 
 <div class="scatter-structure">
@@ -114,7 +132,7 @@
         height={height}
         role="img"
         style={`background-color:${backgroundColor};`}
-        aria-label={`${title || "scatterplot"}。ポイントをクリックすると構造が表示されます。`}
+        aria-label={`${title || "scatterplot"}。ポイントをクリックすると構造がオーバーレイ表示されます。`}
       >
         <g transform={`translate(${padding.left},${padding.top})`}>
           <line
@@ -189,27 +207,31 @@
           {yLabel}
         </text>
       </svg>
-
-      <div class="structure-panel">
-        {#if selectedPoint}
-          <div class="structure-meta">
-            <h4>{selectedPoint.label || "選択中のポイント"}</h4>
-            <p>{xLabel}: {selectedPoint.x}</p>
-            <p>{yLabel}: {selectedPoint.y}</p>
-          </div>
-          <ChemicalStructure
-            smiles={selectedPoint.smiles}
-            width={200}
-            height={160}
-            title=""
-          />
-        {:else}
-          <p class="hint">ポイントをクリックすると対応する化学構造が表示されます。</p>
-        {/if}
-      </div>
     </div>
   {/if}
 </div>
+
+{#if selectedPoint}
+  <div class="overlay-backdrop" role="presentation" on:click={closeOverlay}>
+    <div
+      class="overlay-card"
+      role="dialog"
+      aria-modal="true"
+      aria-label={selectedPoint.label || "化学構造オーバーレイ"}
+      on:click|stopPropagation
+    >
+      <button class="close-button" type="button" on:click={closeOverlay} aria-label="閉じる">
+        ×
+      </button>
+      <div class="structure-meta">
+        <h4>{selectedPoint.label || "選択中のポイント"}</h4>
+        <p>{xLabel}: {selectedPoint.x}</p>
+        <p>{yLabel}: {selectedPoint.y}</p>
+      </div>
+      <ChemicalStructure smiles={selectedPoint.smiles} width={280} height={220} title="" />
+    </div>
+  </div>
+{/if}
 
 <style>
   .scatter-structure {
@@ -223,9 +245,7 @@
   }
 
   .plot-wrapper {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
+    display: inline-flex;
   }
 
   svg {
@@ -278,32 +298,58 @@
     text-anchor: middle;
   }
 
-  .structure-panel {
-    flex: 1;
-    min-width: 220px;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 1rem;
-    background-color: #fafafa;
+  .overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.55);
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
     align-items: center;
     justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+  }
+
+  .overlay-card {
+    position: relative;
+    width: min(92vw, 420px);
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    padding: 1rem 1rem 0.75rem;
+    box-shadow: 0 12px 30px rgba(17, 24, 39, 0.25);
+  }
+
+  .close-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    border: none;
+    border-radius: 999px;
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    color: #111827;
+    background: #f3f4f6;
+  }
+
+  .close-button:hover {
+    background: #e5e7eb;
   }
 
   .structure-meta {
     text-align: center;
+    margin-bottom: 0.5rem;
   }
 
   .structure-meta h4 {
     margin: 0 0 0.25rem;
   }
 
-  .hint {
+  .structure-meta p {
     margin: 0;
-    color: #666;
-    text-align: center;
+    color: #4b5563;
   }
 
   .empty {
@@ -312,5 +358,16 @@
     border-radius: 8px;
     text-align: center;
     color: #666;
+  }
+
+  @media (max-width: 700px) {
+    svg {
+      width: 100%;
+      height: auto;
+    }
+
+    .overlay-card {
+      width: min(94vw, 360px);
+    }
   }
 </style>

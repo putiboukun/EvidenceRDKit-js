@@ -9,7 +9,7 @@ RDKit.js を Evidence プロジェクトや Svelte ページに組み込み、SM
 | `components/ChemicalStructure.svelte` | 単一分子の SVG レンダリング、SMILES と Molblock の両方をサポート。 |
 | `components/MoleculeGallery.svelte` | 複数分子をレスポンシブなグリッドで表示。未指定時はサンプル分子を表示。 |
 | `components/MoleculeTable.svelte` | テーブルの各行で分子構造を描画し、残りの列をそのまま表示。列推測やエラー表示も実装。 |
-| `components/ScatterStructurePlot.svelte` | 散布図と構造プレビューを連動させ、ポイントをクリックすると対応する分子を表示。 |
+| `components/ScatterStructurePlot.svelte` | 散布図と構造オーバーレイを連動させ、ポイントをクリックするとモーダルで対応する分子を表示。 |
 | `utils/loadRDKit.js` | 主要 CDN 候補から RDKit.js を探し、初回アクセス時にロードして共有。 |
 
 ## 使い方
@@ -62,11 +62,12 @@ Evidenceの SQL ブロックなどで取得した配列を`rows`ブロックと�
 />
 ```
 
-### ScatterStructurePlot（散布図＋構造プレビュー）
+### ScatterStructurePlot（散布図＋構造オーバーレイ）
 
-数値指標を縦横軸にとった散布図と、クリックで選択したポイントの化学構造プレビューを 1 つのコンポーネントで表示できます。Evidence
+数値指標を縦横軸にとった散布図と、クリックで選択したポイントの化学構造オーバーレイ（モーダル）を 1 つのコンポーネントで表示できます。Evidence
 の SQL ブロックなどで取得した配列を `points` プロパティとして渡し、`xField` / `yField` / `smilesField` などで列名を指定してください。
 `backgroundColor` や `pointColor` を使えば、背景やポイントの色味もブランドカラーに合わせて調整できます。
+オーバーレイは「閉じるボタン」「背景クリック」「Escキー」のいずれでも閉じられます。
 
 ```svelte
 <ScatterStructurePlot
@@ -86,7 +87,7 @@ Evidenceの SQL ブロックなどで取得した配列を`rows`ブロックと�
 ```
 ## デモページ
 
-それぞれの表示例（散布図と構造プレビューを含む）を demo.md に記載しています。コンポーネントとあわせてお使いの Evidence プロジェクトに組み込むことで表示確認できるようになっています。
+それぞれの表示例（散布図と構造オーバーレイを含む）を demo.md に記載しています。コンポーネントとあわせてお使いの Evidence プロジェクトに組み込むことで表示確認できるようになっています。
 
 
 ## RDKit.js の読み込み戦略
